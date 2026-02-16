@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Script from 'next/script'
 import homeStore from '@/features/stores/home'
+import toastStore from '@/features/stores/toast'
 
 const Live2DComponent = dynamic(
   () => {
@@ -34,6 +35,7 @@ export default function Live2DViewer() {
     cubismcore: 0,
     live2d: 0,
   })
+  const [hasError, setHasError] = useState(false)
   const MAX_RETRIES = 3
 
   const isCubismCoreLoaded = homeStore((s) => s.isCubismCoreLoaded)
@@ -59,6 +61,18 @@ export default function Live2DViewer() {
     setIsMounted(true)
   }, [])
 
+  useEffect(() => {
+    if (hasError && scriptLoadRetries.cubismcore >= MAX_RETRIES) {
+      toastStore.getState().addToast({
+        message:
+          'Live2D Cubism Coreが見つかりません。public/scripts/live2dcubismcore.min.js を配置してください。Live2D Inc.とのライセンス契約が必要です。',
+        type: 'error',
+        duration: 10000,
+        tag: 'live2d-cubism-core-error',
+      })
+    }
+  }, [hasError, scriptLoadRetries.cubismcore])
+
   if (!isMounted) {
     console.log('Live2DViewer not mounted yet')
     return null
@@ -74,6 +88,7 @@ export default function Live2DViewer() {
         onLoad={() => {
           console.log('cubismcore loaded')
           setIsCubismCoreLoaded(true)
+          setHasError(false)
         }}
         onError={() => {
           console.error('Failed to load cubism core')
@@ -81,10 +96,39 @@ export default function Live2DViewer() {
             console.log('Retrying cubismcore load...')
           } else {
             console.error('Max retries reached for cubismcore')
+            setHasError(true)
           }
         }}
       />
       {isCubismCoreLoaded && <Live2DComponent />}
+      {hasError && scriptLoadRetries.cubismcore >= MAX_RETRIES && (
+        <div className="absolute top-4 left-4 right-4 p-4 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm z-50">
+          <div className="font-bold mb-2">Live2D Cubism Coreが見つかりません</div>
+          <div className="mb-2">
+            Live2Dを使用するには、以下のファイルが必要です：
+          </div>
+          <div className="mb-2 font-mono text-xs bg-white p-2 rounded">
+            public/scripts/live2dcubismcore.min.js
+          </div>
+          <div className="text-xs">
+            <div className="mb-1">
+              Live2D Cubism SDKはLive2D Inc.とのライセンス契約が必要です。
+            </div>
+            <div>
+              詳細は{' '}
+              <a
+                href="https://www.live2d.com/download/cubism-sdk/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline"
+              >
+                Live2D公式サイト
+              </a>
+              をご確認ください。
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

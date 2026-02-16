@@ -102,7 +102,7 @@ const ModelProvider = () => {
                 <br />
                 {selectAIService === 'ollama' && (
                   <>
-                    ex. http://localhost:11434/api
+                    ex. http://localhost:11434
                     <br />
                   </>
                 )}

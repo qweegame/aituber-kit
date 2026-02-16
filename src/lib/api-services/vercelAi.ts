@@ -10,7 +10,6 @@ import { createDeepSeek } from '@ai-sdk/deepseek'
 import { createPerplexity } from '@ai-sdk/perplexity'
 import { createFireworks } from '@ai-sdk/fireworks'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
-import { createOllama } from 'ollama-ai-provider'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import {
   streamText,
@@ -109,8 +108,12 @@ export function createAIRegistry(
       }) as unknown as ReturnType<typeof createOpenAI>
       break
     case 'ollama':
-      providers.ollama = createOllama({
-        baseURL: params.baseURL ?? '',
+      // OllamaをOpenAI互換APIとして使用（Vercel AI SDK 5のv2仕様に対応）
+      providers.ollama = createOpenAICompatible({
+        name: 'ollama',
+        baseURL: params.baseURL
+          ? `${params.baseURL.replace(/\/api$/, '')}/v1`
+          : '',
       }) as unknown as ReturnType<typeof createOpenAI>
       break
     case 'custom-api':
